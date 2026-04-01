@@ -1,0 +1,14 @@
+[project]
+name = "teebs"
+version = "0.1.0"
+description = "a research project aimed at building a better data model for beets"
+readme = "README.md"
+requires-python = ">=3.14.3"
+dependencies = []
+
+[project.scripts]
+teebs = 'teebs.cli:main'
+
+[build-system]
+requires = ['hatchling']
+build-backend = 'hatchling.build'
