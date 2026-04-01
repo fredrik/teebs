@@ -1,66 +1,49 @@
 # teebs assessment
 
-Claude's assessment of the project state and key risks.
+Claude's assessment of the project, updated after Phase 3 completion.
 
-## What's solid
+## Current state
 
-**The vision is clear and well-motivated.** Every design decision traces back to
-a concrete beets pain point. This isn't abstraction for its own sake -- it's
-fixing real problems that Fredrik has hit.
+All three planned phases are implemented. The system can:
+- Import music from directories (scan, copy, read tags)
+- Query the library (albums, tracks, with field:value filters)
+- Match against MusicBrainz (autotagger, LAP solver, confidence scoring)
+- Store multi-source metadata (source layer with per-field provenance)
+- Merge sources by priority into a unified view
+- Review pending changes (interactive or bulk accept/reject)
 
-**The data model is well-designed.** The v2 data model with source layers is the
-right architecture. The entity hierarchy (release_group -> album -> track,
-recording, work) maps cleanly to MusicBrainz without requiring all of it. The
-nullable references are the right call -- model what you have, don't require
-what you don't.
+56 tests passing. Lint and type checks clean.
 
-**The tech stack is appropriate.** SQLite + SQLAlchemy + Pydantic + click is a
-solid, boring stack. No surprises, well-documented, well-tested libraries.
+## What works well
 
-**The decomposed import is a major improvement.** Separating add/match/review/
-organize into independent steps with persistent state is the single biggest UX
-win over beets. This alone would be worth the rewrite.
+**The decomposed pipeline is a real UX win.** add/match/review are independent, resumable steps. You can add 50 albums, walk away, come back to review later. This was the core insight from the design docs and it's working.
 
-## What's hard
+**The source layer design is clean.** Per-field, per-source values with confidence and priority-based merge. The schema is queryable with plain SQL. Adding a new source requires zero schema changes.
 
-**The autotagger port (Phase 5) is the highest-risk work.** Beets' matching
-algorithm is ~565 lines of dense, well-tuned logic involving string distance
-metrics, LAP solvers, and carefully chosen weights. It works well because those
-weights were tuned over years of real-world use. Getting the port right matters
-more than getting it done fast.
+**The autotagger is solid for a port.** Distance accumulator, LAP solver, and recommendation thresholds match beets' proven approach. String distance has semantic adjustments (articles, feat., parentheticals).
 
-**Structured field merging is an unsolved design problem.** The source layer
-stores artists as raw strings (file tags) or JSON (MB), but the merged view
-needs normalized ArtistCreditORM rows. Phase 3 punts on this with "highest
-priority source wins for artists" which is correct for v0.1 but will need real
-thought later.
+## What needs real-world testing
 
-**The source_values table will be high-volume.** 10k tracks x 3 sources x
-~20 fields = 600k rows. SQLite handles this fine for reads, but merge
-recomputation needs to be incremental from the start. A full-table recompute
-on every change would be painful at scale.
+**Autotagger weights are untested with real data.** The defaults are beets' values, but we haven't validated that the port produces the same results. A test fixture comparing teebs vs beets output on the same input would be valuable.
 
-## What I'd push back on (gently)
+**Merge engine is simple.** Priority-based scalar merge works. But artist merging (highest-priority source wins entirely) is a punt — it doesn't reconcile artist credits from multiple sources. Good enough for now, will need thought when Discogs or other sources arrive.
 
-**18 tables might be more schema than v0.1 needs.** The full v2 data model is
-correct as a target, but implementing all 18 tables before there's any import
-logic means a lot of untested surface area. I'd suggest:
-- Phase 1 implements all 18 tables (they're mostly straightforward)
-- But only test the ones that Phase 2 actually writes to (tracks, albums,
-  artists, artist_credits, genres, sources, source_values)
-- The rest (recordings, works, release_groups, etc.) get exercised when MB
-  matching lands in Phase 5
+**MB API client is thin.** It searches and parses releases, but doesn't handle edge cases like rate limiting backoff, release group dedup, or multi-disc release matching. These will surface with heavier use.
 
-**ReleaseGroup / Recording / Work are premature without MB.** These entities
-only get populated during MusicBrainz matching. They should exist in the schema
-(they're cheap) but shouldn't drive any Phase 1-4 logic.
+## What's missing for daily use
 
-## Risk map
+1. **Tag writing** — the library DB has good metadata but files still have original tags
+2. **File organization** — no renaming/moving by path template yet
+3. **`teebs import`** — no single command for the full pipeline
+4. **No background re-polling** — sources don't update automatically
+5. **No beets migration** — can't import an existing beets library
 
-| Risk | Impact | Likelihood | Mitigation |
-|------|--------|------------|------------|
-| Autotagger port is subtly wrong | High | Medium | Test against known beets outputs with same inputs |
-| Merge recomputation is slow | Medium | Low | Incremental merge from day one, benchmark at 10k tracks |
-| Structured field merging is harder than expected | Medium | High | Punt to highest-priority-wins for v0.1, revisit with real data |
-| Schema changes needed after real use | Low | High | Alembic from day one, that's the whole point |
-| mediafile edge cases | Low | Medium | It's battle-tested, but audio files are wild |
+## Risk update
+
+| Risk | Status |
+|------|--------|
+| Autotagger port is subtly wrong | **Open** — needs real-world validation |
+| Merge recomputation is slow | **Low risk** — merge is per-entity, not full-table |
+| Structured field merging | **Punted** — highest-priority-wins for artists |
+| Schema changes needed | **Managed** — Alembic in place, already used for Phase 3 migration |
+| mediafile edge cases | **Low risk** — working for FLAC, needs more format testing |
