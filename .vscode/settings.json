@@ -1,10 +1,17 @@
 {
     "python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python",
+    "files.trimTrailingWhitespace": true,
     "editor.formatOnSave": true,
-    "editor.defaultFormatter": "astral-sh.ruff",
+    "[python]": {
+        "editor.defaultFormatter": "charliermarsh.ruff"
+    },
     "editor.codeActionsOnSave": {
         "source.fixAll.ruff": "explicit",
         "source.organizeImports.ruff": "explicit"
     },
-    "ty.path": ["uv", "run", "ty"]
+    "ty.path": [
+        "uv",
+        "run",
+        "ty"
+    ]
 }
