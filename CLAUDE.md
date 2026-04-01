@@ -4,15 +4,18 @@ A research project aimed at building a better data model for beets.
 
 ## Stack
 
-- Python 3.14+
+- Python >=3.14.3
 - uv for package management
 - hatchling for build
 - click for CLI
+- ruff for linting and formatting
+- ty for type checking
 
 ## Layout
 
 ```
 src/teebs/       # package root
+  __init__.py
   cli.py         # click-based CLI entry point
 ```
 
@@ -20,7 +23,11 @@ src/teebs/       # package root
 
 `teebs.cli:main` — a click group registered as `teebs` console script.
 
-## Linting & formatting
+## Commands
+
+- `teebs version` — show the installed version
+
+## Development
 
 - `uv run ruff check .` — lint
 - `uv run ruff format .` — format
