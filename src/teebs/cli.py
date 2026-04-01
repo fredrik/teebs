@@ -6,7 +6,14 @@ import click
 from teebs.add import add_directory
 from teebs.config import Config, load_config
 from teebs.db import Database
+from teebs.fmt import (
+    format_album_detail,
+    format_album_line,
+    format_track_detail,
+    format_track_line,
+)
 from teebs.models import display_artist
+from teebs.query import get_album_by_id, get_track_by_id, query_albums, query_tracks
 
 
 @click.group()
@@ -59,3 +66,91 @@ def add(ctx, path):
             click.echo(f"Added: {artist_str} - {album.title} ({n_tracks} tracks)")
 
     click.echo("Done.")
+
+
+@main.command("list")
+@click.option("-t", "--tracks", is_flag=True, help="List tracks instead of albums.")
+@click.argument("query", nargs=-1)
+@click.pass_context
+def list_cmd(ctx, tracks, query):
+    """List albums or tracks. Optionally filter with field:value queries.
+
+    Examples:
+
+      teebs list
+
+      teebs list artist:radiohead
+
+      teebs list year:1997 genre:rock
+
+      teebs list -t artist:blake
+    """
+    config = _get_config(ctx)
+    db = _get_db(config)
+    query_str = " ".join(query) if query else None
+
+    with db.session() as session:
+        if tracks:
+            results = query_tracks(session, query_str)
+            if not results:
+                click.echo("No tracks found.")
+                return
+            click.echo(f"{len(results)} track(s):")
+            for track in results:
+                click.echo(format_track_line(track, show_album=True))
+        else:
+            results = query_albums(session, query_str)
+            if not results:
+                click.echo("No albums found.")
+                return
+            click.echo(f"{len(results)} album(s):")
+            for album in results:
+                click.echo(format_album_line(album))
+
+
+@main.command()
+@click.argument("entity", type=str)
+@click.pass_context
+def info(ctx, entity):
+    """Show detailed info for an album or track.
+
+    Use 'album:ID' or 'track:ID' to specify. Plain number defaults to album.
+
+    Examples:
+
+      teebs info 1
+
+      teebs info album:1
+
+      teebs info track:3
+    """
+    config = _get_config(ctx)
+    db = _get_db(config)
+
+    entity_type, entity_id = _parse_entity_ref(entity)
+
+    with db.session() as session:
+        if entity_type == "track":
+            track = get_track_by_id(session, entity_id)
+            if track is None:
+                click.echo(f"Track #{entity_id} not found.")
+                return
+            click.echo(format_track_detail(track))
+        else:
+            album = get_album_by_id(session, entity_id)
+            if album is None:
+                click.echo(f"Album #{entity_id} not found.")
+                return
+            click.echo(format_album_detail(album))
+
+
+def _parse_entity_ref(ref: str) -> tuple[str, int]:
+    """Parse 'album:1', 'track:3', or just '1' (defaults to album)."""
+    if ":" in ref:
+        entity_type, _, id_str = ref.partition(":")
+        entity_type = entity_type.lower()
+        if entity_type not in ("album", "track"):
+            msg = f"Unknown entity type '{entity_type}'. Use 'album' or 'track'."
+            raise click.BadParameter(msg)
+        return entity_type, int(id_str)
+    return "album", int(ref)
