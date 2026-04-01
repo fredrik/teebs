@@ -1,0 +1,8 @@
+[environment]
+python-version = "3.14"
+
+[rules]
+possibly-unresolved-reference = "warn"
+unresolved-reference = "error"
+unresolved-import = "error"
+invalid-type-form = "error"
