@@ -289,3 +289,135 @@ class ExternalID(Base):
         Index("idx_ext_album", "album_id"),
         Index("idx_ext_track", "track_id"),
     )
+
+
+# ---------------------------------------------------------------------------
+# Source layer
+# ---------------------------------------------------------------------------
+
+
+class Source(Base):
+    __tablename__ = "sources"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(unique=True)
+    priority: Mapped[int] = mapped_column(default=0)
+    enabled: Mapped[bool] = mapped_column(default=True)
+
+    __table_args__ = (Index("idx_source_name", "name"),)
+
+
+class SourceValue(Base):
+    __tablename__ = "source_values"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    source_id: Mapped[int] = mapped_column(ForeignKey("sources.id"))
+    entity_type: Mapped[str]
+    entity_id: Mapped[int]
+    field: Mapped[str]
+    value: Mapped[str]
+    confidence: Mapped[float] = mapped_column(default=1.0)
+    fetched_at: Mapped[float] = mapped_column(default=0.0)
+
+    source: Mapped[Source] = relationship()
+
+    __table_args__ = (
+        UniqueConstraint("source_id", "entity_type", "entity_id", "field"),
+        Index("idx_sv_entity", "entity_type", "entity_id"),
+        Index("idx_sv_source", "source_id"),
+        Index("idx_sv_field", "entity_type", "entity_id", "field"),
+    )
+
+
+class SourceMatch(Base):
+    __tablename__ = "source_matches"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    source_id: Mapped[int] = mapped_column(ForeignKey("sources.id"))
+    entity_type: Mapped[str]
+    entity_id: Mapped[int]
+    external_type: Mapped[str]
+    external_id: Mapped[str]
+    confidence: Mapped[float] = mapped_column(default=0.0)
+    matched_at: Mapped[float] = mapped_column(default=0.0)
+
+    source: Mapped[Source] = relationship()
+
+    __table_args__ = (
+        UniqueConstraint("source_id", "entity_type", "entity_id", "external_type"),
+        Index("idx_sm_entity", "entity_type", "entity_id"),
+        Index("idx_sm_external", "source_id", "external_type", "external_id"),
+    )
+
+
+class PendingChange(Base):
+    __tablename__ = "pending_changes"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    source_id: Mapped[int] = mapped_column(ForeignKey("sources.id"))
+    entity_type: Mapped[str]
+    entity_id: Mapped[int]
+    field: Mapped[str]
+    old_value: Mapped[str | None] = mapped_column(default=None)
+    new_value: Mapped[str]
+    confidence: Mapped[float] = mapped_column(default=0.0)
+    status: Mapped[str] = mapped_column(default="pending")
+    created_at: Mapped[float] = mapped_column(default=0.0)
+    reviewed_at: Mapped[float | None] = mapped_column(default=None)
+    reviewed_by: Mapped[str | None] = mapped_column(default=None)
+
+    source: Mapped[Source] = relationship()
+
+    __table_args__ = (
+        Index("idx_pc_status", "status"),
+        Index("idx_pc_entity", "entity_type", "entity_id"),
+    )
+
+
+# ---------------------------------------------------------------------------
+# MB entities (populated during matching)
+# ---------------------------------------------------------------------------
+
+
+class ReleaseGroup(Base):
+    __tablename__ = "release_groups"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    title: Mapped[str] = mapped_column(default="")
+    mb_id: Mapped[str | None] = mapped_column(default=None, unique=True)
+    primary_type: Mapped[str] = mapped_column(default="")
+    secondary_types: Mapped[str] = mapped_column(default="")
+
+    __table_args__ = (Index("idx_rg_title", "title"),)
+
+
+class Recording(Base):
+    __tablename__ = "recordings"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    title: Mapped[str] = mapped_column(default="")
+    mb_id: Mapped[str | None] = mapped_column(default=None, unique=True)
+    length: Mapped[float | None] = mapped_column(default=None)
+
+    __table_args__ = (Index("idx_recording_title", "title"),)
+
+
+class Work(Base):
+    __tablename__ = "works"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    title: Mapped[str] = mapped_column(default="")
+    mb_id: Mapped[str | None] = mapped_column(default=None, unique=True)
+    parent_id: Mapped[int | None] = mapped_column(ForeignKey("works.id"), default=None)
+
+    __table_args__ = (
+        Index("idx_work_title", "title"),
+        Index("idx_work_parent", "parent_id"),
+    )
+
+
+class RecordingWork(Base):
+    __tablename__ = "recording_works"
+
+    recording_id: Mapped[int] = mapped_column(ForeignKey("recordings.id"), primary_key=True)
+    work_id: Mapped[int] = mapped_column(ForeignKey("works.id"), primary_key=True)
