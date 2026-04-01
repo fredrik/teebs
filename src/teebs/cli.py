@@ -12,6 +12,7 @@ from teebs.fmt import (
     format_track_detail,
     format_track_line,
 )
+from teebs.matching import match_album
 from teebs.models import display_artist
 from teebs.query import get_album_by_id, get_track_by_id, query_albums, query_tracks
 
@@ -142,6 +143,63 @@ def info(ctx, entity):
                 click.echo(f"Album #{entity_id} not found.")
                 return
             click.echo(format_album_detail(album))
+
+
+@main.command()
+@click.argument("query", nargs=-1)
+@click.option(
+    "--auto-accept",
+    type=float,
+    default=0.04,
+    help="Auto-accept threshold (distance). Default: 0.04 (strong matches only).",
+)
+@click.pass_context
+def match(ctx, query, auto_accept):
+    """Match albums against MusicBrainz.
+
+    Optionally filter which albums to match with field:value queries.
+
+    Examples:
+
+      teebs match
+
+      teebs match artist:radiohead
+
+      teebs match year:2010
+    """
+
+    config = _get_config(ctx)
+    db = _get_db(config)
+    query_str = " ".join(query) if query else None
+
+    with db.session() as session:
+        albums = query_albums(session, query_str)
+        if not albums:
+            click.echo("No albums to match.")
+            return
+
+        click.echo(f"Matching {len(albums)} album(s) against MusicBrainz...")
+        for album in albums:
+            info = album.to_info()
+            artist_str = display_artist(info.artists) or "Unknown Artist"
+            click.echo(f"\n  {artist_str} - {album.title}")
+
+            result = match_album(session, album, auto_accept_thresh=auto_accept)
+            if result is None:
+                click.echo("    No match found.")
+            else:
+                rec = result.recommendation.value
+                click.echo(
+                    f"    Best: {result.album.title} (dist={result.distance:.3f}, rec={rec})"
+                )
+                if result.distance <= auto_accept:
+                    click.echo("    Auto-accepted.")
+                else:
+                    click.echo("    Pending review. Run 'teebs review' to accept/reject.")
+
+            session.commit()
+
+    click.echo("\nDone.")
 
 
 def _parse_entity_ref(ref: str) -> tuple[str, int]:

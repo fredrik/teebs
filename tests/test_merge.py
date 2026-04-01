@@ -79,9 +79,7 @@ def test_merge_user_overrides(db: Database):
         write_source_values(
             session, "musicbrainz", "album", album.id, {"year": "1997"}, priority=50
         )
-        write_source_values(
-            session, "user", "album", album.id, {"year": "2000"}, priority=100
-        )
+        write_source_values(session, "user", "album", album.id, {"year": "2000"}, priority=100)
         session.flush()
 
         merge_entity(session, "album", album.id)
