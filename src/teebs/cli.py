@@ -15,6 +15,9 @@ from teebs.fmt import (
 from teebs.matching import match_album
 from teebs.models import display_artist
 from teebs.query import get_album_by_id, get_track_by_id, query_albums, query_tracks
+from teebs.review import accept_all as do_accept_all
+from teebs.review import accept_change, list_pending, reject_change
+from teebs.review import reject_all as do_reject_all
 
 
 @click.group()
@@ -200,6 +203,68 @@ def match(ctx, query, auto_accept):
             session.commit()
 
     click.echo("\nDone.")
+
+
+@main.command()
+@click.option("--accept-all", is_flag=True, help="Accept all pending changes.")
+@click.option("--reject-all", is_flag=True, help="Reject all pending changes.")
+@click.pass_context
+def review(ctx, accept_all, reject_all):
+    """Review pending metadata changes.
+
+    Without flags, lists all pending changes interactively.
+    With --accept-all or --reject-all, bulk-processes all changes.
+
+    Examples:
+
+      teebs review
+
+      teebs review --accept-all
+    """
+
+    config = _get_config(ctx)
+    db = _get_db(config)
+
+    with db.session() as session:
+        if accept_all:
+            count = do_accept_all(session)
+            session.commit()
+            click.echo(f"Accepted {count} change(s).")
+            return
+
+        if reject_all:
+            count = do_reject_all(session)
+            session.commit()
+            click.echo(f"Rejected {count} change(s).")
+            return
+
+        # Interactive review.
+        pending = list_pending(session)
+        if not pending:
+            click.echo("No pending changes.")
+            return
+
+        click.echo(f"{len(pending)} pending change(s):\n")
+        for change in pending:
+            source_name = change.source.name if change.source else "?"
+            click.echo(
+                f"  [{change.id}] {change.entity_type}:{change.entity_id} "
+                f"{change.field}: {change.old_value!r} -> {change.new_value!r} "
+                f"(source={source_name}, conf={change.confidence:.2f})"
+            )
+
+            action = click.prompt("    [a]ccept / [r]eject / [s]kip", default="s")
+            if action.lower().startswith("a"):
+                accept_change(session, change)
+                click.echo("    Accepted.")
+            elif action.lower().startswith("r"):
+                reject_change(session, change)
+                click.echo("    Rejected.")
+            else:
+                click.echo("    Skipped.")
+
+        session.commit()
+        click.echo("\nDone.")
 
 
 def _parse_entity_ref(ref: str) -> tuple[str, int]:
