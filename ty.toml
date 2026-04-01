@@ -1,5 +1,6 @@
 [environment]
 python-version = "3.14"
+python = ".venv"
 
 [rules]
 possibly-unresolved-reference = "warn"
