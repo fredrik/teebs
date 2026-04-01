@@ -7,7 +7,7 @@ Claude's assessment of the project, updated after Phase 3 completion.
 All three planned phases are implemented. The system can:
 - Import music from directories (scan, copy, read tags)
 - Query the library (albums, tracks, with field:value filters)
-- Match against MusicBrainz (autotagger, LAP solver, confidence scoring)
+- Match against MusicBrainz (matcher, LAP solver, confidence scoring)
 - Store multi-source metadata (source layer with per-field provenance)
 - Merge sources by priority into a unified view
 - Review pending changes (interactive or bulk accept/reject)
@@ -20,7 +20,7 @@ All three planned phases are implemented. The system can:
 
 **The source layer design is clean.** Per-field, per-source values with confidence and priority-based merge. The schema is queryable with plain SQL. Adding a new source requires zero schema changes.
 
-**The autotagger is solid for a port.** Distance accumulator, LAP solver, and recommendation thresholds match beets' proven approach. String distance has semantic adjustments (articles, feat., parentheticals).
+**The matcher is solid for a port.** Distance accumulator, LAP solver, and recommendation thresholds match beets' proven approach. String distance has semantic adjustments (articles, feat., parentheticals).
 
 ## What needs real-world testing
 

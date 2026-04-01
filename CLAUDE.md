@@ -12,7 +12,7 @@ A music library manager successor to beets. Opinionated, non-destructive, multi-
 - Alembic for migrations
 - Pydantic v2 for validation
 - mediafile for tag I/O
-- jellyfish + lap + numpy for autotagger
+- jellyfish + lap + numpy for matcherger
 - musicbrainzngs for MusicBrainz API
 - ruff for linting and formatting
 - ty for type checking
@@ -30,14 +30,14 @@ src/teebs/
   add.py               # Import workflow: scan, copy, create DB rows
   query.py             # Query engine with field:value filtering
   fmt.py               # CLI output formatting
-  matching.py          # Match orchestration: MB search -> autotagger -> source layer
+  matching.py          # Match orchestration: MB search -> matcherger -> source layer
   merge.py             # Merge engine: source values -> merged view
   review.py            # Pending change review workflow
   db/
     __init__.py        # Database class (engine, session, init)
     orm.py             # All ORM models (merged view + source layer)
     migrations/        # Alembic migrations
-  autotag/
+  matcher/
     __init__.py        # Public API: tag_album, AlbumMatch, Recommendation
     distance.py        # Distance accumulator, string_dist, track/album_distance
     match.py           # LAP assignment, recommendation, tag_album

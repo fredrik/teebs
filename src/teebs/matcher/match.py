@@ -1,6 +1,6 @@
 """Matching orchestration — LAP assignment, recommendation, tag_album.
 
-Port of beets' autotag/match.py.
+Ported from beets' autotag/match.py.
 """
 
 from __future__ import annotations
@@ -12,13 +12,13 @@ from typing import TYPE_CHECKING
 import lap
 import numpy as np
 
-from teebs.autotag.distance import album_distance, track_distance
-from teebs.autotag.weights import DEFAULT_CONFIG
+from teebs.matcher.distance import album_distance, track_distance
+from teebs.matcher.weights import DEFAULT_CONFIG
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
 
-    from teebs.autotag.weights import MatchConfig
+    from teebs.matcher.weights import MatchConfig
     from teebs.models import AlbumInfo, TrackInfo
 
 

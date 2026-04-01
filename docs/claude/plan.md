@@ -25,7 +25,7 @@ Claude's plan for building teebs, based on Fredrik's design notes.
 Built in 6 sub-parts:
 
 1. **Source layer tables** — sources, source_values, source_matches, pending_changes + MB entity tables (release_groups, recordings, works, recording_works). Alembic migration.
-2. **Autotagger port** — Distance accumulator, string_dist (Levenshtein + semantic adjustments), track_distance (6 dimensions), album_distance (11+ dimensions), LAP assignment, recommendation thresholds.
+2. **Matcher port** — Distance accumulator, string_dist (Levenshtein + semantic adjustments), track_distance (6 dimensions), album_distance (11+ dimensions), LAP assignment, recommendation thresholds.
 3. **MusicBrainz API client** — MetadataSource protocol, MusicBrainzSource (search + lookup via musicbrainzngs), artist-credit/medium-list/release parsing.
 4. **Merge engine** — Priority-based scalar merge, union for genres, highest-priority-wins for artists. write_source_values, merge_entity.
 5. **`teebs match`** — Orchestrates MB search -> autotagger -> source layer writes -> auto-accept or pending changes.

@@ -1,9 +1,9 @@
-"""Tests for the autotagger - distance, matching, recommendation."""
+"""Tests for the matcher - distance, matching, recommendation."""
 
 from __future__ import annotations
 
-from teebs.autotag.distance import Distance, string_dist, track_distance
-from teebs.autotag.match import Recommendation, assign_items, tag_album
+from teebs.matcher.distance import Distance, string_dist, track_distance
+from teebs.matcher.match import Recommendation, assign_items, tag_album
 from teebs.models import AlbumInfo, ArtistRef, TrackInfo
 
 

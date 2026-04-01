@@ -13,9 +13,9 @@ from typing import TYPE_CHECKING
 from sqlalchemy import select
 from sqlalchemy.orm import joinedload
 
-from teebs.autotag import tag_album
-from teebs.autotag.match import Recommendation
 from teebs.db.orm import Album, ArtistCredit, PendingChange, SourceMatch, Track
+from teebs.matcher import tag_album
+from teebs.matcher.match import Recommendation
 from teebs.merge import get_or_create_source, merge_entity, write_source_values
 from teebs.models import display_artist
 from teebs.sources.musicbrainz import MusicBrainzSource
@@ -23,7 +23,7 @@ from teebs.sources.musicbrainz import MusicBrainzSource
 if TYPE_CHECKING:
     from sqlalchemy.orm import Session
 
-    from teebs.autotag.match import AlbumMatch
+    from teebs.matcher.match import AlbumMatch
 
 log = logging.getLogger(__name__)
 

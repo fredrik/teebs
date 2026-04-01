@@ -1,4 +1,4 @@
-"""Distance scoring — port of beets' autotag/distance.py.
+"""Distance scoring — ported from beets' autotag/distance.py.
 
 Provides:
     Distance — weighted scoring accumulator
@@ -14,7 +14,7 @@ import re
 import jellyfish
 import unidecode as _unidecode
 
-from teebs.autotag.weights import DEFAULT_CONFIG, VA_ARTISTS, MatchConfig
+from teebs.matcher.weights import DEFAULT_CONFIG, VA_ARTISTS, MatchConfig
 from teebs.models import AlbumInfo, TrackInfo, display_artist
 
 # ---------------------------------------------------------------------------
