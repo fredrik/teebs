@@ -65,6 +65,7 @@ class AlbumInfo(BaseModel):
     barcode: str = ""
     genres: list[str] = []
     albumtypes: list[str] = []
+    tracks: list[TrackInfo] = []
     external_ids: dict[str, str] = {}
     data_source: str = ""
 
